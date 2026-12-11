@@ -1,0 +1,14 @@
+temp/**
+temp/
+docs/**
+CLAUDE.md
+.claude/settings.local.json
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Rider / IDE
+.idea/

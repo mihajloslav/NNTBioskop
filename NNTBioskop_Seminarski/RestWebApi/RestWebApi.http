@@ -1,0 +1,3 @@
+@RestWebApi_HostAddress = http://localhost:5226
+
+# Zahtevi se dodaju po taskovima (Task 13 – kompletna provera API-ja).
