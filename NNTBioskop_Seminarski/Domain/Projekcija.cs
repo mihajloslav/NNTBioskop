@@ -10,7 +10,6 @@ namespace Domain
         public DateTime Pocetak { get; set; }
         public decimal CenaKarte { get; set; }
 
-        // M:N Projekcija – Sediste sa dodatnim podatkom (eksplicitni entitet Karta)
         public List<Karta> Karte { get; set; } = [];
     }
 }

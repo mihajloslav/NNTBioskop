@@ -1,6 +1,5 @@
 namespace Domain
 {
-    // Spojni entitet M:N Film – Glumac sa dodatnim podatkom (NazivLika, GlavnaUloga)
     public class Uloga
     {
         public int FilmId { get; set; }

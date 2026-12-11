@@ -3,8 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure
 {
-    // Deterministicki pocetni podaci (fiksan Random seed) – isti podaci za svako merenje (tema 7).
-    // Projekcije se prave relativno u odnosu na danasnji dan, da bi repertoar uvek imao predstojece projekcije.
     public static class BioskopSeed
     {
         private static readonly string[] Zanrovi =
@@ -79,14 +77,12 @@ namespace Infrastructure
                     TrajanjeMin = rnd.Next(85, 151),
                     GodinaIzdanja = rnd.Next(2015, 2027),
                     StarosnaGranica = StarosneGranice[rnd.Next(StarosneGranice.Length)],
-                    NaRepertoaru = i < 15, // prvih 15 filmova je na repertoaru
+                    NaRepertoaru = i < 15,
                     DatumIzmene = danas
                 };
 
-                // 3–5 razlicitih zanrova
                 film.Zanrovi.AddRange(zanrovi.OrderBy(_ => rnd.Next()).Take(rnd.Next(3, 6)));
 
-                // 3–5 razlicitih glumaca, prvi je glavna uloga
                 var izabrani = glumci.OrderBy(_ => rnd.Next()).Take(rnd.Next(3, 6)).ToList();
                 for (int j = 0; j < izabrani.Count; j++)
                 {
@@ -102,7 +98,6 @@ namespace Infrastructure
             }
             context.Filmovi.AddRange(filmovi);
 
-            // 3 sale razlicitih velicina (redovi x sedista u redu)
             var sale = new List<Sala>
             {
                 NapraviSalu("Sala 1", 10, 12),
@@ -111,8 +106,6 @@ namespace Infrastructure
             };
             context.Sale.AddRange(sale);
 
-            // Projekcije: 17 dana x 3 sale x 4 termina = 204, samo filmovi sa repertoara.
-            // Termini su na 3 sata, a filmovi traju najvise 150 min, pa se projekcije u sali ne preklapaju.
             var naRepertoaru = filmovi.Where(f => f.NaRepertoaru).ToList();
             int[] termini = [13, 16, 19, 22];
             for (int dan = 1; dan <= 17; dan++)

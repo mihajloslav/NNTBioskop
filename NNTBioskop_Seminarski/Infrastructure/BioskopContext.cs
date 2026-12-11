@@ -6,8 +6,6 @@ namespace Infrastructure
 {
     public class BioskopContext : IdentityDbContext<Korisnik>
     {
-        // Za razliku od vezbi (OnConfiguring sa hardkodovanim stringom), opcije stizu iz DI
-        // (AddDbContext u Program.cs, connection string iz konfiguracije / user-secrets).
         public BioskopContext(DbContextOptions<BioskopContext> options) : base(options)
         {
         }
@@ -25,7 +23,6 @@ namespace Infrastructure
         {
             base.OnModelCreating(modelBuilder);
 
-            // ---------- Film ----------
             modelBuilder.Entity<Film>(e =>
             {
                 e.ToTable("Film");
@@ -34,7 +31,6 @@ namespace Infrastructure
                 e.HasIndex(f => f.NaRepertoaru);
             });
 
-            // ---------- Zanr ----------
             modelBuilder.Entity<Zanr>(e =>
             {
                 e.ToTable("Zanr");
@@ -42,8 +38,6 @@ namespace Infrastructure
                 e.HasIndex(z => z.Naziv).IsUnique();
             });
 
-            // M:N Film – Zanr bez dodatnog podatka: implicitna spojna tabela FilmZanr.
-            // Brisanje filma brise pripadnost zanrovima; zanr se ne brise dok ima filmova.
             modelBuilder.Entity<Film>()
                 .HasMany(f => f.Zanrovi)
                 .WithMany(z => z.Filmovi)
@@ -53,7 +47,6 @@ namespace Infrastructure
                     l => l.HasOne<Film>().WithMany().HasForeignKey("FilmId").OnDelete(DeleteBehavior.Cascade),
                     j => j.HasKey("FilmId", "ZanrId"));
 
-            // ---------- Glumac ----------
             modelBuilder.Entity<Glumac>(e =>
             {
                 e.ToTable("Glumac");
@@ -61,7 +54,6 @@ namespace Infrastructure
                 e.Property(g => g.Prezime).HasMaxLength(50);
             });
 
-            // M:N Film – Glumac sa dodatnim podatkom: eksplicitni entitet Uloga (kao ProductAttribute na vezbama).
             modelBuilder.Entity<Film>()
                 .HasMany(f => f.Glumci)
                 .WithMany()
@@ -82,7 +74,6 @@ namespace Infrastructure
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
-            // ---------- Sala i Sediste (1:N) ----------
             modelBuilder.Entity<Sala>(e =>
             {
                 e.ToTable("Sala");
@@ -100,13 +91,11 @@ namespace Infrastructure
                 e.HasIndex(s => new { s.SalaId, s.Red, s.Broj }).IsUnique();
             });
 
-            // ---------- Projekcija (1:N sa Film i Sala) ----------
             modelBuilder.Entity<Projekcija>(e =>
             {
                 e.ToTable("Projekcija");
                 e.Property(p => p.CenaKarte).HasPrecision(10, 2);
 
-                // Film i sala se ne brisu dok imaju projekcije (SPI: Restrict)
                 e.HasOne(p => p.Film)
                     .WithMany(f => f.Projekcije)
                     .HasForeignKey(p => p.FilmId)
@@ -120,7 +109,6 @@ namespace Infrastructure
                 e.HasIndex(p => new { p.SalaId, p.Pocetak });
             });
 
-            // ---------- Karta: M:N Projekcija – Sediste sa dodatnim podatkom ----------
             modelBuilder.Entity<Karta>(e =>
             {
                 e.ToTable("Karta");
@@ -141,11 +129,9 @@ namespace Infrastructure
                     .HasForeignKey(k => k.KorisnikId)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                // Jedno sediste se prodaje najvise jednom po projekciji
                 e.HasIndex(k => new { k.ProjekcijaId, k.SedisteId }).IsUnique();
             });
 
-            // ---------- Korisnik (AspNetUsers) ----------
             modelBuilder.Entity<Korisnik>(e =>
             {
                 e.Property(k => k.Ime).HasMaxLength(50);

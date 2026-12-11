@@ -1,6 +1,5 @@
 namespace Domain
 {
-    // Spojni entitet M:N Projekcija – Sediste sa dodatnim podatkom (Cena, DatumKupovine, Korisnik)
     public class Karta
     {
         public int Id { get; set; }

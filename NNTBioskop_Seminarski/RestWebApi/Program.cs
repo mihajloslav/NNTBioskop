@@ -9,12 +9,9 @@ using RestWebApi.ErrorHandling;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Connection string se cita iz konfiguracije (ConnectionStrings:Bioskop).
-// Lozinka je u user-secrets, ne u git-u (dotnet user-secrets set "ConnectionStrings:Bioskop" "..." --project RestWebApi).
 var connectionString = builder.Configuration.GetConnectionString("Bioskop")
     ?? throw new InvalidOperationException("Nedostaje ConnectionStrings:Bioskop (postaviti u user-secrets).");
 
-// DbContext je Scoped (jedan po HTTP zahtevu) – AddDbContext to radi podrazumevano.
 builder.Services.AddDbContext<BioskopContext>(options => options.UseSqlServer(connectionString));
 
 builder.Services.AddIdentityCore<Korisnik>(c =>
@@ -42,7 +39,6 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Pocetni podaci: uloge, admin nalog i deterministicki podaci bioskopa
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<BioskopContext>();
