@@ -1,7 +1,11 @@
+using Application.Common;
 using Domain;
+using FluentValidation;
 using Infrastructure;
+using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using RestWebApi.ErrorHandling;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +25,17 @@ builder.Services.AddIdentityCore<Korisnik>(c =>
     c.User.RequireUniqueEmail = true;
 }).AddRoles<IdentityRole>()
 .AddEntityFrameworkStores<BioskopContext>();
+
+builder.Services.AddValidatorsFromAssemblyContaining(typeof(ValidationBehavior<,>));
+
+builder.Services.AddMediatR(conf =>
+{
+    conf.RegisterServicesFromAssemblyContaining(typeof(ValidationBehavior<,>));
+    conf.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+});
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -57,6 +72,9 @@ using (var scope = app.Services.CreateScope())
 
     await BioskopSeed.SeedAsync(context);
 }
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
