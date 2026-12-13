@@ -1,0 +1,85 @@
+using Application.Exceptions;
+using Domain;
+using FluentValidation;
+using Infrastructure;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Projekcije.Commands
+{
+    public class CreateProjekcijaCommand : IRequest<int>
+    {
+        public int FilmId { get; set; }
+        public int SalaId { get; set; }
+        public DateTime Pocetak { get; set; }
+        public decimal CenaKarte { get; set; }
+    }
+
+    public class CreateProjekcijaCommandValidator : AbstractValidator<CreateProjekcijaCommand>
+    {
+        public CreateProjekcijaCommandValidator()
+        {
+            RuleFor(x => x.FilmId).GreaterThan(0).WithMessage("FilmId mora biti pozitivan broj.");
+            RuleFor(x => x.SalaId).GreaterThan(0).WithMessage("SalaId mora biti pozitivan broj.");
+            RuleFor(x => x.Pocetak)
+                .Must(p => p > DateTime.Now)
+                .WithMessage("Pocetak projekcije mora biti u buducnosti.");
+            RuleFor(x => x.CenaKarte)
+                .GreaterThan(0).WithMessage("Cena karte mora biti veca od 0.")
+                .LessThanOrEqualTo(100000).WithMessage("Cena karte ne sme biti veca od 100000.");
+        }
+    }
+
+    public class CreateProjekcijaCommandHandler : IRequestHandler<CreateProjekcijaCommand, int>
+    {
+        private readonly BioskopContext context;
+
+        public CreateProjekcijaCommandHandler(BioskopContext context)
+        {
+            this.context = context;
+        }
+
+        public async Task<int> Handle(CreateProjekcijaCommand request, CancellationToken cancellationToken)
+        {
+            var film = await context.Filmovi
+                .AsNoTracking()
+                .Where(f => f.Id == request.FilmId)
+                .Select(f => new { f.TrajanjeMin })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (film is null)
+            {
+                throw new NotFoundException("Film", request.FilmId);
+            }
+
+            if (!await context.Sale.AnyAsync(s => s.Id == request.SalaId, cancellationToken))
+            {
+                throw new NotFoundException("Sala", request.SalaId);
+            }
+
+            var pocetak = request.Pocetak;
+            var kraj = pocetak.AddMinutes(film.TrajanjeMin);
+
+            var preklapanje = await context.Projekcije.AnyAsync(p =>
+                p.SalaId == request.SalaId
+                && p.Pocetak < kraj
+                && p.Pocetak.AddMinutes(p.Film.TrajanjeMin) > pocetak,
+                cancellationToken);
+            if (preklapanje)
+            {
+                throw new ConflictException("U ovoj sali vec postoji projekcija koja se preklapa sa izabranim terminom.");
+            }
+
+            var projekcija = new Projekcija
+            {
+                FilmId = request.FilmId,
+                SalaId = request.SalaId,
+                Pocetak = pocetak,
+                CenaKarte = request.CenaKarte
+            };
+            context.Projekcije.Add(projekcija);
+            await context.SaveChangesAsync(cancellationToken);
+
+            return projekcija.Id;
+        }
+    }
+}
