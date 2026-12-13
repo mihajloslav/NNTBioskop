@@ -2,10 +2,14 @@ using Application.Common;
 using Domain;
 using FluentValidation;
 using Infrastructure;
+using Infrastructure.Services;
 using MediatR;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using RestWebApi.ErrorHandling;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +26,28 @@ builder.Services.AddIdentityCore<Korisnik>(c =>
     c.User.RequireUniqueEmail = true;
 }).AddRoles<IdentityRole>()
 .AddEntityFrameworkStores<BioskopContext>();
+
+builder.Services.AddScoped<IJwtService, JwtTokenService>();
+
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Nedostaje Jwt:Key (postaviti u user-secrets).");
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
+
+builder.Services.AddAuthorization();
 
 builder.Services.AddValidatorsFromAssemblyContaining(typeof(ValidationBehavior<,>));
 
@@ -45,27 +71,7 @@ using (var scope = app.Services.CreateScope())
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<Korisnik>>();
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-    foreach (var uloga in new[] { "Admin", "Korisnik" })
-    {
-        if (!await roleManager.RoleExistsAsync(uloga))
-        {
-            await roleManager.CreateAsync(new IdentityRole(uloga));
-        }
-    }
-
-    if (await userManager.FindByNameAsync("admin") is null)
-    {
-        var admin = new Korisnik
-        {
-            Ime = "Admin",
-            Prezime = "Bioskop",
-            Email = "admin@bioskop.rs",
-            UserName = "admin"
-        };
-        await userManager.CreateAsync(admin, "admin123");
-        await userManager.AddToRoleAsync(admin, "Admin");
-    }
-
+    await IdentitySeeder.SeedAsync(userManager, roleManager);
     await BioskopSeed.SeedAsync(context);
 }
 
@@ -78,6 +84,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

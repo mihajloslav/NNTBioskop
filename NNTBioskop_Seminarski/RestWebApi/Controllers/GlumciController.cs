@@ -1,5 +1,6 @@
 using Application.Glumci.Commands;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace RestWebApi.Controllers
@@ -15,6 +16,7 @@ namespace RestWebApi.Controllers
             this.sender = sender;
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateGlumacCommand command, CancellationToken cancellationToken)
         {

@@ -1,6 +1,7 @@
 using Application.Zanrovi.Commands;
 using Application.Zanrovi.Queries;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace RestWebApi.Controllers
@@ -16,12 +17,14 @@ namespace RestWebApi.Controllers
             this.sender = sender;
         }
 
+        [AllowAnonymous]
         [HttpGet]
         public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {
             return Ok(await sender.Send(new GetZanroviQuery(), cancellationToken));
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateZanrCommand command, CancellationToken cancellationToken)
         {

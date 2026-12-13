@@ -33,6 +33,14 @@ namespace RestWebApi.ErrorHandling
                     ).ExecuteAsync(httpContext);
                     return true;
 
+                case AuthException:
+                    await Results.Problem(
+                        title: "Neuspesna prijava",
+                        detail: "Pogresno korisnicko ime ili lozinka.",
+                        statusCode: StatusCodes.Status401Unauthorized
+                    ).ExecuteAsync(httpContext);
+                    return true;
+
                 case ConflictException cex:
                     await Results.Problem(
                         title: "Konflikt",
