@@ -49,5 +49,13 @@ namespace RestWebApi.Controllers
             await sender.Send(new DeleteFilmCommand { Id = id }, cancellationToken);
             return NoContent();
         }
+
+        [HttpPost("{id:int}/uloge")]
+        public async Task<IActionResult> DodajUlogu([FromRoute] int id, [FromBody] DodajUloguCommand command, CancellationToken cancellationToken)
+        {
+            command.FilmId = id;
+            await sender.Send(command, cancellationToken);
+            return NoContent();
+        }
     }
 }
