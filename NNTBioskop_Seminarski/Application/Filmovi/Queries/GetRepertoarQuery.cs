@@ -2,6 +2,8 @@ using Application.Common;
 using Infrastructure;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 
 namespace Application.Filmovi.Queries
 {
@@ -13,12 +15,31 @@ namespace Application.Filmovi.Queries
     {
         private readonly BioskopContext context;
 
-        public GetRepertoarQueryHandler(BioskopContext context)
+        private readonly IMemoryCache cache;
+        private readonly CacheOptions cacheOptions;
+
+        public GetRepertoarQueryHandler(BioskopContext context, IMemoryCache cache, IOptions<CacheOptions> cacheOptions)
         {
             this.context = context;
+            this.cache = cache;
+            this.cacheOptions = cacheOptions.Value;
         }
 
         public async Task<List<FilmRepertoarDto>> Handle(GetRepertoarQuery request, CancellationToken cancellationToken)
+        {
+            if (cacheOptions.Mode == CacheMode.Memory)
+            {
+                return (await cache.GetOrCreateAsync(CacheKeys.Repertoar, entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60);
+                    return UcitajIzBaze(cancellationToken);
+                }))!;
+            }
+
+            return await UcitajIzBaze(cancellationToken);
+        }
+
+        private async Task<List<FilmRepertoarDto>> UcitajIzBaze(CancellationToken cancellationToken)
         {
             var od = DateTime.Now;
             var kraj = od.AddDays(7);
