@@ -1,3 +1,730 @@
-@RestWebApi_HostAddress = http://localhost:5226
+@host = http://localhost:5226
+@adminUser = admin
+@adminPassword = admin123
+@korisnikUser = test.korisnik
+@korisnikEmail = test.korisnik@bioskop.rs
+@korisnikPassword = Korisnik123!
+@buducaProjekcija = 100
+@pocetaProjekcija = 1
+@sedisteSala1 = 1
+@sedisteSala2 = 121
 
-# Zahtevi se dodaju po taskovima (Task 13 – kompletna provera API-ja).
+###############################################################
+### AUTH
+###############################################################
+
+### Register: novi korisnik (201; pri ponovnom pokretanju 409)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "ime": "Test",
+  "prezime": "Korisnik",
+  "userName": "{{korisnikUser}}",
+  "email": "{{korisnikEmail}}",
+  "password": "{{korisnikPassword}}"
+}
+
+### Register: zauzeto korisnicko ime i email (409)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "ime": "Admin",
+  "prezime": "Duplikat",
+  "userName": "{{adminUser}}",
+  "email": "admin@bioskop.rs",
+  "password": "{{korisnikPassword}}"
+}
+
+### Register: slaba lozinka (400)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "ime": "Slaba",
+  "prezime": "Lozinka",
+  "userName": "slaba.lozinka",
+  "email": "slaba.lozinka@bioskop.rs",
+  "password": "abc"
+}
+
+### Register: prazna polja i los email (400)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "ime": "",
+  "prezime": "",
+  "userName": "ab",
+  "email": "nije-email",
+  "password": ""
+}
+
+### Login: admin (200)
+# @name loginAdmin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "{{adminUser}}",
+  "password": "{{adminPassword}}"
+}
+
+@adminToken = {{loginAdmin.response.body.$.token}}
+
+### Login: obican korisnik (200)
+# @name loginKorisnik
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "{{korisnikUser}}",
+  "password": "{{korisnikPassword}}"
+}
+
+@korisnikToken = {{loginKorisnik.response.body.$.token}}
+
+### Login: pogresna lozinka (401)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "{{adminUser}}",
+  "password": "pogresna-lozinka"
+}
+
+### Login: nepostojeci nalog (401)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "nepostojeci.nalog",
+  "password": "{{korisnikPassword}}"
+}
+
+### Login: prazno telo (400)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "",
+  "password": ""
+}
+
+###############################################################
+### ZANROVI
+###############################################################
+
+### Zanrovi: lista, anonimno (200)
+GET {{host}}/api/zanrovi
+
+### Zanrovi: novi zanr kao admin (201)
+# @name createZanr
+POST {{host}}/api/zanrovi
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Test zanr {{$timestamp}}"
+}
+
+### Zanrovi: duplikat postojeceg zanra (409)
+POST {{host}}/api/zanrovi
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Akcija"
+}
+
+### Zanrovi: prazan naziv (400)
+POST {{host}}/api/zanrovi
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": ""
+}
+
+### Zanrovi: bez tokena (401)
+POST {{host}}/api/zanrovi
+Content-Type: application/json
+
+{
+  "naziv": "Bez tokena"
+}
+
+### Zanrovi: token obicnog korisnika (403)
+POST {{host}}/api/zanrovi
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Samo za admina"
+}
+
+###############################################################
+### GLUMCI
+###############################################################
+
+### Glumci: novi glumac kao admin (201)
+# @name createGlumac
+POST {{host}}/api/glumci
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "ime": "Test",
+  "prezime": "Glumac"
+}
+
+### Glumci: prazno ime (400)
+POST {{host}}/api/glumci
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "ime": "",
+  "prezime": "Glumac"
+}
+
+### Glumci: bez tokena (401)
+POST {{host}}/api/glumci
+Content-Type: application/json
+
+{
+  "ime": "Bez",
+  "prezime": "Tokena"
+}
+
+### Glumci: token obicnog korisnika (403)
+POST {{host}}/api/glumci
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "ime": "Samo",
+  "prezime": "Admin"
+}
+
+###############################################################
+### FILMOVI
+###############################################################
+
+### Filmovi: repertoar, anonimno (200)
+GET {{host}}/api/filmovi/na-repertoaru
+
+### Filmovi: detalji filma 1, anonimno (200)
+GET {{host}}/api/filmovi/1
+
+### Filmovi: nepostojeci film (404)
+GET {{host}}/api/filmovi/999999
+
+### Filmovi: novi film kao admin (201)
+# @name createFilm
+POST {{host}}/api/filmovi
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Test film A",
+  "opis": "Film za ručnu proveru API-ja.",
+  "trajanjeMin": 100,
+  "godinaIzdanja": 2024,
+  "starosnaGranica": 12,
+  "naRepertoaru": true,
+  "zanrIds": [1, {{createZanr.response.body.$.id}}]
+}
+
+### Filmovi: drugi film, bice obrisan (201)
+# @name createFilmB
+POST {{host}}/api/filmovi
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Test film B",
+  "trajanjeMin": 90,
+  "godinaIzdanja": 2023,
+  "starosnaGranica": 0,
+  "naRepertoaru": false,
+  "zanrIds": [1]
+}
+
+### Filmovi: nepostojeci zanr u telu (404)
+POST {{host}}/api/filmovi
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Film sa losim zanrom",
+  "trajanjeMin": 90,
+  "godinaIzdanja": 2023,
+  "starosnaGranica": 0,
+  "naRepertoaru": false,
+  "zanrIds": [999999]
+}
+
+### Filmovi: neispravno telo (400)
+POST {{host}}/api/filmovi
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "",
+  "trajanjeMin": 0,
+  "godinaIzdanja": 1500,
+  "starosnaGranica": 5,
+  "naRepertoaru": true,
+  "zanrIds": []
+}
+
+### Filmovi: kreiranje bez tokena (401)
+POST {{host}}/api/filmovi
+Content-Type: application/json
+
+{
+  "naziv": "Bez tokena",
+  "trajanjeMin": 90,
+  "godinaIzdanja": 2023,
+  "starosnaGranica": 0,
+  "naRepertoaru": false,
+  "zanrIds": [1]
+}
+
+### Filmovi: kreiranje sa tokenom obicnog korisnika (403)
+POST {{host}}/api/filmovi
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Samo za admina",
+  "trajanjeMin": 90,
+  "godinaIzdanja": 2023,
+  "starosnaGranica": 0,
+  "naRepertoaru": false,
+  "zanrIds": [1]
+}
+
+### Filmovi: izmena filma A (204)
+PUT {{host}}/api/filmovi/{{createFilm.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Test film A (izmenjen)",
+  "opis": "Izmenjen opis.",
+  "trajanjeMin": 110,
+  "godinaIzdanja": 2024,
+  "starosnaGranica": 14,
+  "naRepertoaru": false,
+  "zanrIds": [1]
+}
+
+### Filmovi: izmena nepostojeceg filma (404)
+PUT {{host}}/api/filmovi/999999
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Ne postoji",
+  "trajanjeMin": 90,
+  "godinaIzdanja": 2023,
+  "starosnaGranica": 0,
+  "naRepertoaru": false,
+  "zanrIds": [1]
+}
+
+### Filmovi: izmena sa neispravnim telom (400)
+PUT {{host}}/api/filmovi/{{createFilm.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "",
+  "trajanjeMin": -5,
+  "godinaIzdanja": 2024,
+  "starosnaGranica": 0,
+  "naRepertoaru": false,
+  "zanrIds": [1]
+}
+
+### Filmovi: izmena bez tokena (401)
+PUT {{host}}/api/filmovi/{{createFilm.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "naziv": "Bez tokena",
+  "trajanjeMin": 90,
+  "godinaIzdanja": 2023,
+  "starosnaGranica": 0,
+  "naRepertoaru": false,
+  "zanrIds": [1]
+}
+
+### Filmovi: izmena sa tokenom obicnog korisnika (403)
+PUT {{host}}/api/filmovi/{{createFilm.response.body.$.id}}
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Samo za admina",
+  "trajanjeMin": 90,
+  "godinaIzdanja": 2023,
+  "starosnaGranica": 0,
+  "naRepertoaru": false,
+  "zanrIds": [1]
+}
+
+### Filmovi: dodela uloge glumcu u filmu A (204)
+POST {{host}}/api/filmovi/{{createFilm.response.body.$.id}}/uloge
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "glumacId": {{createGlumac.response.body.$.id}},
+  "nazivLika": "Glavni lik",
+  "glavnaUloga": true
+}
+
+### Filmovi: isti glumac ponovo u istom filmu (409)
+POST {{host}}/api/filmovi/{{createFilm.response.body.$.id}}/uloge
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "glumacId": {{createGlumac.response.body.$.id}},
+  "nazivLika": "Drugi lik",
+  "glavnaUloga": false
+}
+
+### Filmovi: uloga u nepostojecem filmu (404)
+POST {{host}}/api/filmovi/999999/uloge
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "glumacId": {{createGlumac.response.body.$.id}},
+  "nazivLika": "Lik",
+  "glavnaUloga": false
+}
+
+### Filmovi: uloga za nepostojeceg glumca (404)
+POST {{host}}/api/filmovi/{{createFilm.response.body.$.id}}/uloge
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "glumacId": 999999,
+  "nazivLika": "Lik",
+  "glavnaUloga": false
+}
+
+### Filmovi: uloga bez naziva lika (400)
+POST {{host}}/api/filmovi/{{createFilm.response.body.$.id}}/uloge
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "glumacId": {{createGlumac.response.body.$.id}},
+  "nazivLika": "",
+  "glavnaUloga": false
+}
+
+### Filmovi: uloga bez tokena (401)
+POST {{host}}/api/filmovi/{{createFilm.response.body.$.id}}/uloge
+Content-Type: application/json
+
+{
+  "glumacId": {{createGlumac.response.body.$.id}},
+  "nazivLika": "Lik",
+  "glavnaUloga": false
+}
+
+### Filmovi: uloga sa tokenom obicnog korisnika (403)
+POST {{host}}/api/filmovi/{{createFilm.response.body.$.id}}/uloge
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "glumacId": {{createGlumac.response.body.$.id}},
+  "nazivLika": "Lik",
+  "glavnaUloga": false
+}
+
+### Filmovi: detalji izmenjenog filma A, anonimno (200)
+GET {{host}}/api/filmovi/{{createFilm.response.body.$.id}}
+
+###############################################################
+### SALE
+###############################################################
+
+### Sale: nova sala 2x3 kao admin (201)
+# @name createSala
+POST {{host}}/api/sale
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Test sala {{$timestamp}}",
+  "brojRedova": 2,
+  "brojSedistaPoRedu": 3
+}
+
+### Sale: duplikat postojece sale (409)
+POST {{host}}/api/sale
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Sala 1",
+  "brojRedova": 2,
+  "brojSedistaPoRedu": 3
+}
+
+### Sale: neispravno telo (400)
+POST {{host}}/api/sale
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "naziv": "",
+  "brojRedova": 0,
+  "brojSedistaPoRedu": 100
+}
+
+### Sale: bez tokena (401)
+POST {{host}}/api/sale
+Content-Type: application/json
+
+{
+  "naziv": "Bez tokena",
+  "brojRedova": 2,
+  "brojSedistaPoRedu": 3
+}
+
+### Sale: token obicnog korisnika (403)
+POST {{host}}/api/sale
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "naziv": "Samo za admina",
+  "brojRedova": 2,
+  "brojSedistaPoRedu": 3
+}
+
+###############################################################
+### PROJEKCIJE
+###############################################################
+
+### Projekcije: slobodna mesta buduce projekcije, anonimno (200)
+GET {{host}}/api/projekcije/{{buducaProjekcija}}/slobodna-mesta
+
+### Projekcije: slobodna mesta nepostojece projekcije (404)
+GET {{host}}/api/projekcije/999999/slobodna-mesta
+
+### Projekcije: nova projekcija filma A u novoj sali (201)
+# @name createProjekcija
+POST {{host}}/api/projekcije
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "filmId": {{createFilm.response.body.$.id}},
+  "salaId": {{createSala.response.body.$.id}},
+  "pocetak": "2035-01-01T20:00:00",
+  "cenaKarte": 500
+}
+
+### Projekcije: preklapanje sa postojecom projekcijom u istoj sali (409)
+POST {{host}}/api/projekcije
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "filmId": {{createFilm.response.body.$.id}},
+  "salaId": {{createSala.response.body.$.id}},
+  "pocetak": "2035-01-01T20:30:00",
+  "cenaKarte": 500
+}
+
+### Projekcije: nepostojeci film (404)
+POST {{host}}/api/projekcije
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "filmId": 999999,
+  "salaId": {{createSala.response.body.$.id}},
+  "pocetak": "2035-02-01T20:00:00",
+  "cenaKarte": 500
+}
+
+### Projekcije: nepostojeca sala (404)
+POST {{host}}/api/projekcije
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "filmId": {{createFilm.response.body.$.id}},
+  "salaId": 999999,
+  "pocetak": "2035-02-01T20:00:00",
+  "cenaKarte": 500
+}
+
+### Projekcije: pocetak u proslosti i cena 0 (400)
+POST {{host}}/api/projekcije
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "filmId": {{createFilm.response.body.$.id}},
+  "salaId": {{createSala.response.body.$.id}},
+  "pocetak": "2020-01-01T20:00:00",
+  "cenaKarte": 0
+}
+
+### Projekcije: bez tokena (401)
+POST {{host}}/api/projekcije
+Content-Type: application/json
+
+{
+  "filmId": 1,
+  "salaId": 1,
+  "pocetak": "2035-03-01T20:00:00",
+  "cenaKarte": 500
+}
+
+### Projekcije: token obicnog korisnika (403)
+POST {{host}}/api/projekcije
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "filmId": 1,
+  "salaId": 1,
+  "pocetak": "2035-03-01T20:00:00",
+  "cenaKarte": 500
+}
+
+###############################################################
+### KARTE
+###############################################################
+
+### Karte: moje karte bez tokena (401)
+GET {{host}}/api/karte/moje
+
+### Karte: kupovina bez tokena (401)
+POST {{host}}/api/karte
+Content-Type: application/json
+
+{
+  "projekcijaId": {{buducaProjekcija}},
+  "sedisteId": {{sedisteSala1}}
+}
+
+### Karte: kupovina sedista 1 za buducu projekciju (201; pri ponovnom pokretanju 409)
+POST {{host}}/api/karte
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "projekcijaId": {{buducaProjekcija}},
+  "sedisteId": {{sedisteSala1}}
+}
+
+### Karte: isto sediste ponovo (409)
+POST {{host}}/api/karte
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "projekcijaId": {{buducaProjekcija}},
+  "sedisteId": {{sedisteSala1}}
+}
+
+### Karte: projekcija je vec pocela (409)
+POST {{host}}/api/karte
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "projekcijaId": {{pocetaProjekcija}},
+  "sedisteId": {{sedisteSala1}}
+}
+
+### Karte: nepostojeca projekcija (404)
+POST {{host}}/api/karte
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "projekcijaId": 999999,
+  "sedisteId": {{sedisteSala1}}
+}
+
+### Karte: nepostojece sediste (404)
+POST {{host}}/api/karte
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "projekcijaId": {{buducaProjekcija}},
+  "sedisteId": 999999
+}
+
+### Karte: sediste iz druge sale (404)
+POST {{host}}/api/karte
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "projekcijaId": {{buducaProjekcija}},
+  "sedisteId": {{sedisteSala2}}
+}
+
+### Karte: neispravni identifikatori (400)
+POST {{host}}/api/karte
+Authorization: Bearer {{korisnikToken}}
+Content-Type: application/json
+
+{
+  "projekcijaId": 0,
+  "sedisteId": -1
+}
+
+### Karte: moje karte obicnog korisnika (200)
+GET {{host}}/api/karte/moje
+Authorization: Bearer {{korisnikToken}}
+
+### Karte: slobodna mesta posle kupovine (200)
+GET {{host}}/api/projekcije/{{buducaProjekcija}}/slobodna-mesta
+
+###############################################################
+### BRISANJE FILMOVA
+###############################################################
+
+### Filmovi: brisanje filma A koji ima projekcije (409)
+DELETE {{host}}/api/filmovi/{{createFilm.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+
+### Filmovi: brisanje filma B bez projekcija (204)
+DELETE {{host}}/api/filmovi/{{createFilmB.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+
+### Filmovi: brisanje vec obrisanog filma B (404)
+DELETE {{host}}/api/filmovi/{{createFilmB.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+
+### Filmovi: brisanje nepostojeceg filma (404)
+DELETE {{host}}/api/filmovi/999999
+Authorization: Bearer {{adminToken}}
+
+### Filmovi: brisanje bez tokena (401)
+DELETE {{host}}/api/filmovi/{{createFilm.response.body.$.id}}
+
+### Filmovi: brisanje sa tokenom obicnog korisnika (403)
+DELETE {{host}}/api/filmovi/{{createFilm.response.body.$.id}}
+Authorization: Bearer {{korisnikToken}}
