@@ -1,3 +1,4 @@
+using Application.Common;
 using Infrastructure;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,8 @@ namespace Application.Filmovi.Queries
         {
             var od = DateTime.Now;
             var kraj = od.AddDays(7);
+
+            RepertoarDbHitCounter.Increment();
 
             return await context.Filmovi
                 .AsNoTracking()

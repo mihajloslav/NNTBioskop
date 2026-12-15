@@ -728,3 +728,13 @@ DELETE {{host}}/api/filmovi/{{createFilm.response.body.$.id}}
 ### Filmovi: brisanje sa tokenom obicnog korisnika (403)
 DELETE {{host}}/api/filmovi/{{createFilm.response.body.$.id}}
 Authorization: Bearer {{korisnikToken}}
+
+###############################################################
+### DIJAGNOSTIKA (samo Development, van njega 404)
+###############################################################
+
+### Dijagnostika: reset brojaca odlazaka u bazu (200)
+POST {{host}}/api/dijagnostika/reset
+
+### Dijagnostika: ocitavanje brojaca odlazaka u bazu (200)
+GET {{host}}/api/dijagnostika/db-hits
