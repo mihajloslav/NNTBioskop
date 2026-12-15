@@ -1,7 +1,10 @@
 using Application.Exceptions;
+using Application.Common;
 using Infrastructure;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 
 namespace Application.Filmovi.Commands
 {
@@ -13,10 +16,14 @@ namespace Application.Filmovi.Commands
     public class DeleteFilmCommandHandler : IRequestHandler<DeleteFilmCommand>
     {
         private readonly BioskopContext context;
+        private readonly IMemoryCache cache;
+        private readonly CacheOptions cacheOptions;
 
-        public DeleteFilmCommandHandler(BioskopContext context)
+        public DeleteFilmCommandHandler(BioskopContext context, IMemoryCache cache, IOptions<CacheOptions> cacheOptions)
         {
             this.context = context;
+            this.cache = cache;
+            this.cacheOptions = cacheOptions.Value;
         }
 
         public async Task Handle(DeleteFilmCommand request, CancellationToken cancellationToken)
@@ -34,6 +41,11 @@ namespace Application.Filmovi.Commands
 
             context.Filmovi.Remove(film);
             await context.SaveChangesAsync(cancellationToken);
+
+            if (cacheOptions.Mode == CacheMode.MemoryInvalidate)
+            {
+                cache.Remove(CacheKeys.Repertoar);
+            }
         }
     }
 }

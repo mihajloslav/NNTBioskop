@@ -1,9 +1,12 @@
 using Application.Exceptions;
 using Domain;
 using FluentValidation;
+using Application.Common;
 using Infrastructure;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 
 namespace Application.Projekcije.Commands
 {
@@ -33,10 +36,14 @@ namespace Application.Projekcije.Commands
     public class CreateProjekcijaCommandHandler : IRequestHandler<CreateProjekcijaCommand, int>
     {
         private readonly BioskopContext context;
+        private readonly IMemoryCache cache;
+        private readonly CacheOptions cacheOptions;
 
-        public CreateProjekcijaCommandHandler(BioskopContext context)
+        public CreateProjekcijaCommandHandler(BioskopContext context, IMemoryCache cache, IOptions<CacheOptions> cacheOptions)
         {
             this.context = context;
+            this.cache = cache;
+            this.cacheOptions = cacheOptions.Value;
         }
 
         public async Task<int> Handle(CreateProjekcijaCommand request, CancellationToken cancellationToken)
@@ -78,6 +85,11 @@ namespace Application.Projekcije.Commands
             };
             context.Projekcije.Add(projekcija);
             await context.SaveChangesAsync(cancellationToken);
+
+            if (cacheOptions.Mode == CacheMode.MemoryInvalidate)
+            {
+                cache.Remove(CacheKeys.Repertoar);
+            }
 
             return projekcija.Id;
         }

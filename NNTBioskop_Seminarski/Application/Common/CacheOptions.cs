@@ -3,7 +3,8 @@ namespace Application.Common
     public enum CacheMode
     {
         None,
-        Memory
+        Memory,
+        MemoryInvalidate
     }
 
     public class CacheOptions

@@ -27,7 +27,7 @@ namespace Application.Filmovi.Queries
 
         public async Task<List<FilmRepertoarDto>> Handle(GetRepertoarQuery request, CancellationToken cancellationToken)
         {
-            if (cacheOptions.Mode == CacheMode.Memory)
+            if (cacheOptions.Mode is CacheMode.Memory or CacheMode.MemoryInvalidate)
             {
                 return (await cache.GetOrCreateAsync(CacheKeys.Repertoar, entry =>
                 {
