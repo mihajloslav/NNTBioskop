@@ -1,68 +1,147 @@
-using LoadTest;
+using System.Diagnostics;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
-if (args.Any(a => a is "-h" or "--help" or "/?"))
+const string url = "http://localhost:5226/";
+const string repertoar = "api/filmovi/na-repertoaru";
+
+if (args.Length == 0)
 {
-    Console.WriteLine(Options.Upotreba);
-    return 0;
+    Console.WriteLine("Upotreba:");
+    Console.WriteLine("  opterecenje [paralelizam]   1000 GET zahteva (podrazumevano 1 istovremeno)");
+    Console.WriteLine("  svezina <lozinka admina>    PUT filma pa odmah GET, 10 puta");
+    Console.WriteLine("  stampede                    20 istovremenih GET zahteva");
+    return;
 }
 
-if (!Options.TryParse(args, out var opcije, out var greska))
+using var http = new HttpClient { BaseAddress = new Uri(url) };
+
+switch (args[0])
 {
-    Console.Error.WriteLine($"Greska: {greska}");
-    Console.Error.WriteLine();
-    Console.Error.WriteLine(Options.Upotreba);
-    return 2;
+    case "opterecenje":
+        await Opterecenje(args.Length > 1 ? int.Parse(args[1]) : 1);
+        break;
+    case "svezina":
+        await Svezina(args[1]);
+        break;
+    case "stampede":
+        await Stampede();
+        break;
+    default:
+        Console.WriteLine($"Nepoznat scenario: {args[0]}");
+        break;
 }
 
-var izlaz = opcije.Izlaz ?? CsvIzvoz.NadjiPodrazumevanuPutanju();
-if (izlaz is null)
+async Task<long> Brojac() => (await http.GetFromJsonAsync<Brojac>("api/dijagnostika/db-hits"))!.Repertoar;
+
+async Task<double> Get()
 {
-    Console.Error.WriteLine("Greska: folder docs/ nije pronadjen, zadaj --izlaz.");
-    return 2;
+    var start = Stopwatch.GetTimestamp();
+    using var response = await http.GetAsync(repertoar);
+    await response.Content.ReadAsByteArrayAsync();
+    response.EnsureSuccessStatusCode();
+    return Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 }
 
-using var cts = new CancellationTokenSource();
-Console.CancelKeyPress += (_, e) =>
+async Task<double[]> Posalji(int ukupno, int paralelizam)
 {
-    e.Cancel = true;
-    cts.Cancel();
-};
-
-using var http = new HttpClient
-{
-    BaseAddress = new Uri(opcije.Url + "/"),
-    Timeout = TimeSpan.FromSeconds(30)
-};
-var api = new ApiClient(http);
-
-try
-{
-    Console.WriteLine($"Scenario: {opcije.Scenario.ToString().ToLowerInvariant()}, URL: {opcije.Url}");
-
-    var rezultat = opcije.Scenario switch
+    var trajanja = new double[ukupno];
+    var sledeci = -1;
+    var radnici = Enumerable.Range(0, paralelizam).Select(_ => Task.Run(async () =>
     {
-        Scenario.Opterecenje => await Scenariji.OpterecenjeAsync(api, opcije, cts.Token),
-        Scenario.Svezina => await Scenariji.SvezinaAsync(api, opcije, cts.Token),
-        _ => await Scenariji.StampedeAsync(api, opcije, cts.Token)
-    };
+        int i;
+        while ((i = Interlocked.Increment(ref sledeci)) < ukupno)
+        {
+            trajanja[i] = await Get();
+        }
+    }));
+    await Task.WhenAll(radnici);
+    return trajanja;
+}
 
-    await CsvIzvoz.DodajAsync(izlaz, rezultat, cts.Token);
-    Console.WriteLine($"CSV: {izlaz}");
+async Task Opterecenje(int paralelizam)
+{
+    await http.PostAsync("api/dijagnostika/reset", null);
+    await Posalji(50, paralelizam);
+    var posleZagrevanja = await Brojac();
 
-    return rezultat.Neuspesnih > 0 ? 1 : 0;
+    var start = Stopwatch.GetTimestamp();
+    var trajanja = await Posalji(1000, paralelizam);
+    var ukupno = Stopwatch.GetElapsedTime(start).TotalSeconds;
+
+    Array.Sort(trajanja);
+    Console.WriteLine($"Paralelizam: {paralelizam}");
+    Console.WriteLine($"Prosek: {trajanja.Average():F2} ms");
+    Console.WriteLine($"p50:    {trajanja[499]:F2} ms");
+    Console.WriteLine($"p95:    {trajanja[949]:F2} ms");
+    Console.WriteLine($"Max:    {trajanja[^1]:F2} ms");
+    Console.WriteLine($"req/s:  {1000 / ukupno:F1}");
+    var ukupnoBaza = await Brojac();
+    Console.WriteLine($"Odlazaka u bazu: {ukupnoBaza - posleZagrevanja} u merenju + {posleZagrevanja} u zagrevanju = {ukupnoBaza} ukupno");
 }
-catch (OperationCanceledException)
+
+async Task Svezina(string lozinka)
 {
-    Console.Error.WriteLine("Prekinuto.");
-    return 130;
+    await http.PostAsync("api/dijagnostika/reset", null);
+    var login = await http.PostAsJsonAsync("api/auth/login", new { userName = "admin", password = lozinka });
+    login.EnsureSuccessStatusCode();
+    var token = (await login.Content.ReadFromJsonAsync<TokenOdgovor>())!.Token;
+    http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+    var film = (await http.GetFromJsonAsync<Film>("api/filmovi/1"))!;
+    var zanrovi = (await http.GetFromJsonAsync<List<Zanr>>("api/zanrovi"))!;
+    var zanrIds = film.Zanrovi!.Select(n => zanrovi.First(z => z.Naziv == n).Id).ToList();
+
+    async Task Izmeni(string naziv)
+    {
+        var telo = new { naziv, film.Opis, film.TrajanjeMin, film.GodinaIzdanja, film.StarosnaGranica, film.NaRepertoaru, zanrIds };
+        (await http.PutAsJsonAsync("api/filmovi/1", telo)).EnsureSuccessStatusCode();
+    }
+
+    var zastarelo = 0;
+    try
+    {
+        for (var i = 1; i <= 10; i++)
+        {
+            await Get();
+            var noviNaziv = $"{film.Naziv} [svezina {i}]";
+            await Izmeni(noviNaziv);
+            var filmovi = await http.GetFromJsonAsync<List<Film>>(repertoar);
+            var stiglo = filmovi!.First(f => f.Id == 1).Naziv;
+            if (stiglo != noviNaziv)
+            {
+                zastarelo++;
+            }
+        }
+    }
+    finally
+    {
+        await Izmeni(film.Naziv);
+    }
+
+    Console.WriteLine($"Stara vrednost: {zastarelo} od 10");
+    Console.WriteLine($"Nova vrednost:  {10 - zastarelo} od 10");
+    Console.WriteLine($"Odlazaka u bazu: {await Brojac()}");
 }
-catch (HttpRequestException e)
+
+async Task Stampede()
 {
-    Console.Error.WriteLine($"API nije dostupan na {opcije.Url}: {e.Message}");
-    return 3;
+    await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Brojac()));
+    await http.PostAsync("api/dijagnostika/reset", null);
+
+    var pocetak = new TaskCompletionSource();
+    var zadaci = Enumerable.Range(0, 20).Select(_ => Task.Run(async () =>
+    {
+        await pocetak.Task;
+        await Get();
+    })).ToArray();
+
+    pocetak.SetResult();
+    await Task.WhenAll(zadaci);
+    Console.WriteLine($"Odlazaka u bazu: {await Brojac()}");
 }
-catch (InvalidOperationException e)
-{
-    Console.Error.WriteLine($"Greska: {e.Message}");
-    return 3;
-}
+
+record Brojac(long Repertoar);
+record TokenOdgovor(string Token);
+record Zanr(int Id, string Naziv);
+record Film(int Id, string Naziv, string? Opis, int TrajanjeMin, int GodinaIzdanja, int StarosnaGranica, bool NaRepertoaru, List<string>? Zanrovi);
