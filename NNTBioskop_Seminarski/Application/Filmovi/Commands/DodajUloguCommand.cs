@@ -5,6 +5,7 @@ using Application.Common;
 using Infrastructure;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
@@ -33,12 +34,14 @@ namespace Application.Filmovi.Commands
     {
         private readonly BioskopContext context;
         private readonly IMemoryCache cache;
+        private readonly HybridCache hybridCache;
         private readonly CacheOptions cacheOptions;
 
-        public DodajUloguCommandHandler(BioskopContext context, IMemoryCache cache, IOptions<CacheOptions> cacheOptions)
+        public DodajUloguCommandHandler(BioskopContext context, IMemoryCache cache, HybridCache hybridCache, IOptions<CacheOptions> cacheOptions)
         {
             this.context = context;
             this.cache = cache;
+            this.hybridCache = hybridCache;
             this.cacheOptions = cacheOptions.Value;
         }
 
@@ -74,6 +77,10 @@ namespace Application.Filmovi.Commands
             if (cacheOptions.Mode == CacheMode.MemoryInvalidate)
             {
                 cache.Remove(CacheKeys.Repertoar);
+            }
+            else if (cacheOptions.Mode == CacheMode.Hybrid)
+            {
+                await hybridCache.RemoveAsync(CacheKeys.Repertoar, cancellationToken);
             }
         }
     }

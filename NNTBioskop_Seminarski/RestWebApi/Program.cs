@@ -29,6 +29,7 @@ builder.Services.AddIdentityCore<Korisnik>(c =>
 
 builder.Services.Configure<CacheOptions>(builder.Configuration.GetSection("Cache"));
 builder.Services.AddMemoryCache();
+builder.Services.AddHybridCache();
 
 builder.Services.AddScoped<IJwtService, JwtTokenService>();
 

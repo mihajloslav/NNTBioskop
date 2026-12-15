@@ -4,7 +4,8 @@ namespace Application.Common
     {
         None,
         Memory,
-        MemoryInvalidate
+        MemoryInvalidate,
+        Hybrid
     }
 
     public class CacheOptions

@@ -2,6 +2,7 @@ using Application.Common;
 using Infrastructure;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
@@ -16,12 +17,14 @@ namespace Application.Filmovi.Queries
         private readonly BioskopContext context;
 
         private readonly IMemoryCache cache;
+        private readonly HybridCache hybridCache;
         private readonly CacheOptions cacheOptions;
 
-        public GetRepertoarQueryHandler(BioskopContext context, IMemoryCache cache, IOptions<CacheOptions> cacheOptions)
+        public GetRepertoarQueryHandler(BioskopContext context, IMemoryCache cache, HybridCache hybridCache, IOptions<CacheOptions> cacheOptions)
         {
             this.context = context;
             this.cache = cache;
+            this.hybridCache = hybridCache;
             this.cacheOptions = cacheOptions.Value;
         }
 
@@ -34,6 +37,15 @@ namespace Application.Filmovi.Queries
                     entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60);
                     return UcitajIzBaze(cancellationToken);
                 }))!;
+            }
+
+            if (cacheOptions.Mode == CacheMode.Hybrid)
+            {
+                return await hybridCache.GetOrCreateAsync(
+                    CacheKeys.Repertoar,
+                    async ct => await UcitajIzBaze(ct),
+                    new HybridCacheEntryOptions { Expiration = TimeSpan.FromSeconds(60) },
+                    cancellationToken: cancellationToken);
             }
 
             return await UcitajIzBaze(cancellationToken);
