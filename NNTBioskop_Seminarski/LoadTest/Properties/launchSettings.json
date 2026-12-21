@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "T1-opterecenje-1": {
+      "commandName": "Project",
+      "commandLineArgs": "opterecenje 1"
+    },
+    "T2-opterecenje-10": {
+      "commandName": "Project",
+      "commandLineArgs": "opterecenje 10"
+    },
+    "T3-svezina": {
+      "commandName": "Project",
+      "commandLineArgs": "svezina admin123"
+    },
+    "T4-stampede": {
+      "commandName": "Project",
+      "commandLineArgs": "stampede"
+    }
+  }
+}

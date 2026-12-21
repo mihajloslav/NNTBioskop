@@ -13,3 +13,7 @@ obj/
 
 # Rider / IDE
 .idea/
+.github/**
+.github
+
+PRIPREMA.md
