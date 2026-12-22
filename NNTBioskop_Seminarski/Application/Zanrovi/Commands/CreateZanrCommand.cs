@@ -25,14 +25,18 @@ namespace Application.Zanrovi.Commands
     public class CreateZanrCommandHandler : IRequestHandler<CreateZanrCommand, int>
     {
         private readonly BioskopContext context;
+        private readonly IValidator<CreateZanrCommand> validator;
 
-        public CreateZanrCommandHandler(BioskopContext context)
+        public CreateZanrCommandHandler(BioskopContext context, IValidator<CreateZanrCommand> validator)
         {
             this.context = context;
+            this.validator = validator;
         }
 
         public async Task<int> Handle(CreateZanrCommand request, CancellationToken cancellationToken)
         {
+            await validator.ValidateAndThrowAsync(request, cancellationToken);
+
             var naziv = request.Naziv.Trim();
 
             var postoji = await context.Zanrovi.AnyAsync(z => z.Naziv == naziv, cancellationToken);

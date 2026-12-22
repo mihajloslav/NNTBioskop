@@ -26,15 +26,19 @@ namespace Application.Auth.Commands
     {
         private readonly UserManager<Korisnik> userManager;
         private readonly IJwtService jwtService;
+        private readonly IValidator<LoginCommand> validator;
 
-        public LoginCommandHandler(UserManager<Korisnik> userManager, IJwtService jwtService)
+        public LoginCommandHandler(UserManager<Korisnik> userManager, IJwtService jwtService, IValidator<LoginCommand> validator)
         {
             this.userManager = userManager;
             this.jwtService = jwtService;
+            this.validator = validator;
         }
 
         public async Task<string> Handle(LoginCommand request, CancellationToken cancellationToken)
         {
+            await validator.ValidateAndThrowAsync(request, cancellationToken);
+
             var korisnik = await userManager.FindByNameAsync(request.UserName);
             if (korisnik is null)
             {

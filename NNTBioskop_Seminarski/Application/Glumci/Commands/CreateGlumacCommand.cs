@@ -27,14 +27,18 @@ namespace Application.Glumci.Commands
     public class CreateGlumacCommandHandler : IRequestHandler<CreateGlumacCommand, int>
     {
         private readonly BioskopContext context;
+        private readonly IValidator<CreateGlumacCommand> validator;
 
-        public CreateGlumacCommandHandler(BioskopContext context)
+        public CreateGlumacCommandHandler(BioskopContext context, IValidator<CreateGlumacCommand> validator)
         {
             this.context = context;
+            this.validator = validator;
         }
 
         public async Task<int> Handle(CreateGlumacCommand request, CancellationToken cancellationToken)
         {
+            await validator.ValidateAndThrowAsync(request, cancellationToken);
+
             var glumac = new Glumac
             {
                 Ime = request.Ime.Trim(),

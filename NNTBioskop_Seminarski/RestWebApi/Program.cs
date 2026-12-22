@@ -1,9 +1,9 @@
 using Application.Common;
+using Application.Filmovi.Commands;
 using Domain;
 using FluentValidation;
 using Infrastructure;
 using Infrastructure.Services;
-using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -53,12 +53,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
-builder.Services.AddValidatorsFromAssemblyContaining(typeof(ValidationBehavior<,>));
+builder.Services.AddValidatorsFromAssemblyContaining<CreateFilmCommandValidator>();
 
 builder.Services.AddMediatR(conf =>
 {
-    conf.RegisterServicesFromAssemblyContaining(typeof(ValidationBehavior<,>));
-    conf.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+    conf.RegisterServicesFromAssemblyContaining<CreateFilmCommand>();
 });
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

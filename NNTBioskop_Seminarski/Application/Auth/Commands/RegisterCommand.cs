@@ -45,14 +45,18 @@ namespace Application.Auth.Commands
     public class RegisterCommandHandler : IRequestHandler<RegisterCommand, string>
     {
         private readonly UserManager<Korisnik> userManager;
+        private readonly IValidator<RegisterCommand> validator;
 
-        public RegisterCommandHandler(UserManager<Korisnik> userManager)
+        public RegisterCommandHandler(UserManager<Korisnik> userManager, IValidator<RegisterCommand> validator)
         {
             this.userManager = userManager;
+            this.validator = validator;
         }
 
         public async Task<string> Handle(RegisterCommand request, CancellationToken cancellationToken)
         {
+            await validator.ValidateAndThrowAsync(request, cancellationToken);
+
             var korisnik = new Korisnik
             {
                 Ime = request.Ime.Trim(),

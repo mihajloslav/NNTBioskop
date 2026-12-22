@@ -36,17 +36,21 @@ namespace Application.Filmovi.Commands
         private readonly IMemoryCache cache;
         private readonly HybridCache hybridCache;
         private readonly CacheOptions cacheOptions;
+        private readonly IValidator<DodajUloguCommand> validator;
 
-        public DodajUloguCommandHandler(BioskopContext context, IMemoryCache cache, HybridCache hybridCache, IOptions<CacheOptions> cacheOptions)
+        public DodajUloguCommandHandler(BioskopContext context, IMemoryCache cache, HybridCache hybridCache, IOptions<CacheOptions> cacheOptions, IValidator<DodajUloguCommand> validator)
         {
             this.context = context;
             this.cache = cache;
             this.hybridCache = hybridCache;
             this.cacheOptions = cacheOptions.Value;
+            this.validator = validator;
         }
 
         public async Task Handle(DodajUloguCommand request, CancellationToken cancellationToken)
         {
+            await validator.ValidateAndThrowAsync(request, cancellationToken);
+
             if (!await context.Filmovi.AnyAsync(f => f.Id == request.FilmId, cancellationToken))
             {
                 throw new NotFoundException("Film", request.FilmId);

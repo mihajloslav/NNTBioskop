@@ -40,17 +40,21 @@ namespace Application.Projekcije.Commands
         private readonly IMemoryCache cache;
         private readonly HybridCache hybridCache;
         private readonly CacheOptions cacheOptions;
+        private readonly IValidator<CreateProjekcijaCommand> validator;
 
-        public CreateProjekcijaCommandHandler(BioskopContext context, IMemoryCache cache, HybridCache hybridCache, IOptions<CacheOptions> cacheOptions)
+        public CreateProjekcijaCommandHandler(BioskopContext context, IMemoryCache cache, HybridCache hybridCache, IOptions<CacheOptions> cacheOptions, IValidator<CreateProjekcijaCommand> validator)
         {
             this.context = context;
             this.cache = cache;
             this.hybridCache = hybridCache;
             this.cacheOptions = cacheOptions.Value;
+            this.validator = validator;
         }
 
         public async Task<int> Handle(CreateProjekcijaCommand request, CancellationToken cancellationToken)
         {
+            await validator.ValidateAndThrowAsync(request, cancellationToken);
+
             var film = await context.Filmovi
                 .AsNoTracking()
                 .Where(f => f.Id == request.FilmId)

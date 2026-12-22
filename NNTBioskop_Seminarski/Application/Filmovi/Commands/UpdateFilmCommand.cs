@@ -41,17 +41,21 @@ namespace Application.Filmovi.Commands
         private readonly IMemoryCache cache;
         private readonly HybridCache hybridCache;
         private readonly CacheOptions cacheOptions;
+        private readonly IValidator<UpdateFilmCommand> validator;
 
-        public UpdateFilmCommandHandler(BioskopContext context, IMemoryCache cache, HybridCache hybridCache, IOptions<CacheOptions> cacheOptions)
+        public UpdateFilmCommandHandler(BioskopContext context, IMemoryCache cache, HybridCache hybridCache, IOptions<CacheOptions> cacheOptions, IValidator<UpdateFilmCommand> validator)
         {
             this.context = context;
             this.cache = cache;
             this.hybridCache = hybridCache;
             this.cacheOptions = cacheOptions.Value;
+            this.validator = validator;
         }
 
         public async Task Handle(UpdateFilmCommand request, CancellationToken cancellationToken)
         {
+            await validator.ValidateAndThrowAsync(request, cancellationToken);
+
             var film = await context.Filmovi
                 .Include(f => f.Zanrovi)
                 .SingleOrDefaultAsync(f => f.Id == request.Id, cancellationToken)

@@ -28,14 +28,18 @@ namespace Application.Karte.Commands
     public class KupiKartuCommandHandler : IRequestHandler<KupiKartuCommand, int>
     {
         private readonly BioskopContext context;
+        private readonly IValidator<KupiKartuCommand> validator;
 
-        public KupiKartuCommandHandler(BioskopContext context)
+        public KupiKartuCommandHandler(BioskopContext context, IValidator<KupiKartuCommand> validator)
         {
             this.context = context;
+            this.validator = validator;
         }
 
         public async Task<int> Handle(KupiKartuCommand request, CancellationToken cancellationToken)
         {
+            await validator.ValidateAndThrowAsync(request, cancellationToken);
+
             var projekcija = await context.Projekcije
                 .AsNoTracking()
                 .Where(p => p.Id == request.ProjekcijaId)

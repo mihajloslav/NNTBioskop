@@ -33,14 +33,18 @@ namespace Application.Sale.Commands
     public class CreateSalaCommandHandler : IRequestHandler<CreateSalaCommand, int>
     {
         private readonly BioskopContext context;
+        private readonly IValidator<CreateSalaCommand> validator;
 
-        public CreateSalaCommandHandler(BioskopContext context)
+        public CreateSalaCommandHandler(BioskopContext context, IValidator<CreateSalaCommand> validator)
         {
             this.context = context;
+            this.validator = validator;
         }
 
         public async Task<int> Handle(CreateSalaCommand request, CancellationToken cancellationToken)
         {
+            await validator.ValidateAndThrowAsync(request, cancellationToken);
+
             var naziv = request.Naziv.Trim();
 
             var postoji = await context.Sale.AnyAsync(s => s.Naziv == naziv, cancellationToken);

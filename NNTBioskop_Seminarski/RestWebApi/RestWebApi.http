@@ -9,6 +9,10 @@
 @sedisteSala1 = 1
 @sedisteSala2 = 121
 
+@korisnikUser1 = test.korisnik
+@korisnikEmail1 = test.korisnik@bioskop.rs
+@korisnikPassword1 = Korisnik123!
+
 ###############################################################
 ### AUTH
 ###############################################################
@@ -18,11 +22,11 @@ POST {{host}}/api/auth/register
 Content-Type: application/json
 
 {
-  "ime": "Test",
-  "prezime": "Korisnik",
-  "userName": "{{korisnikUser}}",
-  "email": "{{korisnikEmail}}",
-  "password": "{{korisnikPassword}}"
+  "ime": "Test1",
+  "prezime": "Korisnik1",
+  "userName": "{{korisnikUser1}}",
+  "email": "{{korisnikEmail1}}",
+  "password": "{{korisnikPassword1}}"
 }
 
 ### Register: zauzeto korisnicko ime i email (409)
@@ -77,8 +81,8 @@ POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {
-  "userName": "{{korisnikUser}}",
-  "password": "{{korisnikPassword}}"
+  "userName": "{{korisnikUser1}}",
+  "password": "{{korisnikPassword1}}"
 }
 
 > {% client.global.set("korisnikToken", response.body.token); %}
