@@ -1,0 +1,32 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=14, nodesep=0.35, ranksep=0.45, pad=0.3, newrank=true];
+  node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", color="#1f4e79", fillcolor="#eaf1f8", fontcolor="black", margin="0.15,0.08"];
+  edge  [fontname="DejaVu Sans", fontsize=10, color="#1f4e79", arrowsize=0.8];
+
+  subgraph cluster_kl {
+    label="Клијенти (HTTP захтеви)"; style="rounded,dashed"; color="#777777";
+    k1 [label="Посетилац / корисник\n(преглед репертоара, куповина карте)"];
+    k2 [label="Администратор\n(филмови, пројекције, сале)"];
+    k3 [label="Алат за мерење\n(оптерећење, свежина, stampede)"];
+  }
+
+  subgraph cluster_srv {
+    label="Серверска апликација"; style="rounded"; color="#1f4e79";
+    pres [label="Презентациони слој (RestWebApi)\nуговори (захтев / одговор), провера идентитета и улоге,\nмапирање грешака на одговоре"];
+    subgraph cluster_app {
+      label="Апликациони слој (Application)"; style="rounded,filled"; fillcolor="#fff6e5"; color="#9a6a12"; fontcolor="#7a5208";
+      cqrs [label="Команде и упити (CQRS)\nвалидација, обраде"];
+      kes  [label="КЕШ РЕПЕРТОАРА\nупит репертоара чита кеш (кључ „repertoar”, 60 s);\nкоманде које мењају репертоар бришу кључ\n(IMemoryCache / HybridCache, меморија процеса)", fillcolor="#ffffff", color="#9a6a12", penwidth=2.4];
+    }
+    dal [label="Слој приступа подацима (Infrastructure)\nUnit of Work (BioskopContext) + репозиторијуми (DbSet)\nнад доменским ентитетима"];
+  }
+
+  db [label="Складиште података\n(релациона база)", shape=cylinder, style=filled, fillcolor="#e8f1e6", color="#2e6b30"];
+
+  k1 -> pres; k2 -> pres; k3 -> pres;
+  pres -> cqrs [label=" порука (команда / упит)"];
+  cqrs -> kes [label=" читање, упис, брисање кључа", dir=both, style=dashed, color="#9a6a12", fontcolor="#7a5208"];
+  cqrs -> dal;
+  dal -> db;
+  {rank=same; cqrs; kes;}
+}

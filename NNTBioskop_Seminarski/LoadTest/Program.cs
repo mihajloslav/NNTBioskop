@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
-// Adresa API-ja mora da se poklapa sa applicationUrl u RestWebApi/Properties/launchSettings.json.
+
 const string url = "http://localhost:5226/";
 const string repertoar = "api/filmovi/na-repertoaru";
 

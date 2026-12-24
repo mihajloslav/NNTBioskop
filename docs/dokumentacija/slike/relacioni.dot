@@ -1,0 +1,29 @@
+digraph R {
+rankdir=LR; nodesep=0.45; ranksep=1.6; pad=0.3; dpi=200;
+node [shape=plain, fontname="DejaVu Sans", fontsize=13];
+edge [color="#1F4E79", penwidth=1.4, dir=both, arrowtail=tee, arrowhead=crow, arrowsize=1.1];
+Zanr [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="white"><tr><td bgcolor="#1F4E79" align="center"><font color="white"><b>ЖАНР</b></font></td></tr><tr><td align="left" port="id"><u>ИдЖанр</u> (PK)</td></tr><tr><td align="left">Назив</td></tr></table>>];
+Film [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="white"><tr><td bgcolor="#1F4E79" align="center"><font color="white"><b>ФИЛМ</b></font></td></tr><tr><td align="left" port="id"><u>ИдФилм</u> (PK)</td></tr><tr><td align="left">Назив</td></tr><tr><td align="left">Опис</td></tr><tr><td align="left">ТрајањеМин</td></tr><tr><td align="left">ГодинаИздања</td></tr><tr><td align="left">СтароснаГраница</td></tr><tr><td align="left">НаРепертоару</td></tr><tr><td align="left">ДатумИзмене</td></tr></table>>];
+Glumac [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="white"><tr><td bgcolor="#1F4E79" align="center"><font color="white"><b>ГЛУМАЦ</b></font></td></tr><tr><td align="left" port="id"><u>ИдГлумац</u> (PK)</td></tr><tr><td align="left">Име</td></tr><tr><td align="left">Презиме</td></tr></table>>];
+Sala [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="white"><tr><td bgcolor="#1F4E79" align="center"><font color="white"><b>САЛА</b></font></td></tr><tr><td align="left" port="id"><u>ИдСала</u> (PK)</td></tr><tr><td align="left">Назив</td></tr></table>>];
+FZ [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="white"><tr><td bgcolor="#1F4E79" align="center"><font color="white"><b>ФИЛМ_ЖАНР</b></font></td></tr><tr><td align="left" port="f"><u>ИдФилм</u> (PK, FK)</td></tr><tr><td align="left" port="z"><u>ИдЖанр</u> (PK, FK)</td></tr></table>>];
+Uloga [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="white"><tr><td bgcolor="#1F4E79" align="center"><font color="white"><b>УЛОГА</b></font></td></tr><tr><td align="left" port="f"><u>ИдФилм</u> (PK, FK)</td></tr><tr><td align="left" port="g"><u>ИдГлумац</u> (PK, FK)</td></tr><tr><td align="left">НазивЛика</td></tr><tr><td align="left">ГлавнаУлога</td></tr></table>>];
+Proj [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="white"><tr><td bgcolor="#1F4E79" align="center"><font color="white"><b>ПРОЈЕКЦИЈА</b></font></td></tr><tr><td align="left" port="id"><u>ИдПројекција</u> (PK)</td></tr><tr><td align="left" port="f">ИдФилм (FK)</td></tr><tr><td align="left" port="s">ИдСала (FK)</td></tr><tr><td align="left">Почетак</td></tr><tr><td align="left">ЦенаКарте</td></tr></table>>];
+Sed [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="white"><tr><td bgcolor="#1F4E79" align="center"><font color="white"><b>СЕДИШТЕ</b></font></td></tr><tr><td align="left" port="id"><u>ИдСедиште</u> (PK)</td></tr><tr><td align="left" port="s">ИдСала (FK)</td></tr><tr><td align="left">Ред</td></tr><tr><td align="left">Број</td></tr></table>>];
+Kor [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="white"><tr><td bgcolor="#1F4E79" align="center"><font color="white"><b>КОРИСНИК</b></font></td></tr><tr><td align="left" port="id"><u>ИдКорисник</u> (PK)</td></tr><tr><td align="left">КорисничкоИме</td></tr><tr><td align="left">Email</td></tr><tr><td align="left">Име</td></tr><tr><td align="left">Презиме</td></tr><tr><td align="left">ЛозинкаХеш</td></tr></table>>];
+Karta [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="white"><tr><td bgcolor="#1F4E79" align="center"><font color="white"><b>КАРТА</b></font></td></tr><tr><td align="left" port="id"><u>ИдКарта</u> (PK)</td></tr><tr><td align="left" port="p">ИдПројекција (FK)</td></tr><tr><td align="left" port="s">ИдСедиште (FK)</td></tr><tr><td align="left" port="k">ИдКорисник (FK)</td></tr><tr><td align="left">Цена</td></tr><tr><td align="left">ДатумКуповине</td></tr></table>>];
+Zanr:id:e -> FZ:z:w;
+Film:id:e -> FZ:f:w;
+Film:id:e -> Uloga:f:w;
+Glumac:id:e -> Uloga:g:w;
+Film:id:e -> Proj:f:w;
+Sala:id:e -> Proj:s:w;
+Sala:id:e -> Sed:s:w;
+Proj:id:e -> Karta:p:w;
+Sed:id:e -> Karta:s:w;
+Kor:id:e -> Karta:k:w;
+{rank=same; Zanr; Film; Glumac; Sala}
+{rank=same; FZ; Uloga; Proj; Sed; Kor}
+Zanr -> Film -> Glumac -> Sala [style=invis, dir=none];
+FZ -> Uloga -> Proj -> Sed -> Kor [style=invis, dir=none];
+}

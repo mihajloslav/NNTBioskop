@@ -1,0 +1,91 @@
+Project NNTBioskop {
+  database_type: 'SQLServer'
+  Note: 'Bioskop – tema 7: Keširanje repertoara'
+}
+
+Table Korisnik {
+  Id nvarchar(450) [pk, note: 'AspNetUsers (Identity)']
+  UserName nvarchar(256) [not null, unique]
+  Email nvarchar(256) [not null, unique]
+  Ime nvarchar(50) [not null]
+  Prezime nvarchar(50) [not null]
+  PasswordHash nvarchar(max)
+  Note: 'IdentityUser; uloge Admin i Korisnik u AspNetRoles / AspNetUserRoles'
+}
+
+Table Film {
+  Id int [pk, increment]
+  Naziv nvarchar(200) [not null]
+  Opis nvarchar(2000)
+  TrajanjeMin int [not null, note: '> 0']
+  GodinaIzdanja int [not null]
+  StarosnaGranica int [not null, default: 0]
+  NaRepertoaru bit [not null, default: false]
+  DatumIzmene datetime2 [not null]
+}
+
+Table Zanr {
+  Id int [pk, increment]
+  Naziv nvarchar(50) [not null, unique]
+}
+
+Table FilmZanr {
+  FilmId int [ref: > Film.Id]
+  ZanrId int [ref: > Zanr.Id]
+  indexes {
+    (FilmId, ZanrId) [pk]
+  }
+}
+
+Table Glumac {
+  Id int [pk, increment]
+  Ime nvarchar(50) [not null]
+  Prezime nvarchar(50) [not null]
+}
+
+Table Uloga {
+  FilmId int [ref: > Film.Id]
+  GlumacId int [ref: > Glumac.Id]
+  NazivLika nvarchar(100) [not null]
+  GlavnaUloga bit [not null, default: false]
+  indexes {
+    (FilmId, GlumacId) [pk]
+  }
+  Note: 'M:N Film–Glumac sa dodatnim podatkom'
+}
+
+Table Sala {
+  Id int [pk, increment]
+  Naziv nvarchar(50) [not null, unique]
+}
+
+Table Sediste {
+  Id int [pk, increment]
+  SalaId int [not null, ref: > Sala.Id]
+  Red int [not null]
+  Broj int [not null]
+  indexes {
+    (SalaId, Red, Broj) [unique]
+  }
+}
+
+Table Projekcija {
+  Id int [pk, increment]
+  FilmId int [not null, ref: > Film.Id]
+  SalaId int [not null, ref: > Sala.Id]
+  Pocetak datetime2 [not null]
+  CenaKarte decimal(10,2) [not null, note: '> 0']
+}
+
+Table Karta {
+  Id int [pk, increment]
+  ProjekcijaId int [not null, ref: > Projekcija.Id]
+  SedisteId int [not null, ref: > Sediste.Id]
+  KorisnikId nvarchar(450) [not null, ref: > Korisnik.Id]
+  Cena decimal(10,2) [not null]
+  DatumKupovine datetime2 [not null]
+  indexes {
+    (ProjekcijaId, SedisteId) [unique]
+  }
+  Note: 'M:N Projekcija–Sediste sa dodatnim podatkom'
+}

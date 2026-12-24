@@ -1,0 +1,10 @@
+vreme_utc,oznaka,scenario,url,zahtevi,paralelizam,zagrevanje,uspesnih,neuspesnih,trajanje_ms,prosek_ms,p50_ms,p95_ms,max_ms,req_s,db_zagrevanje,db_merenje,zastarelih
+2026-12-15T20:50:22Z,A,opterecenje,http://localhost:5226,1000,1,50,1000,0,8859.5,8.86,7.45,14.57,26.75,112.9,50,1000,
+2026-12-15T20:50:29Z,A,opterecenje,http://localhost:5226,1000,10,50,1000,0,2176.4,21.69,20.08,28.18,333.55,459.5,50,1000,
+2026-12-15T20:50:33Z,A,svezina,http://localhost:5226,10,1,0,10,0,700.4,,,,,,,21,0
+2026-12-15T20:50:47Z,A,opterecenje,http://localhost:5226,1000,1,50,1000,0,8691.0,8.69,7.44,14.17,27.11,115.1,50,1000,
+2026-12-15T20:50:54Z,A,opterecenje,http://localhost:5226,1000,10,50,1000,0,2711.0,27.01,24.20,40.28,253.37,368.9,50,1000,
+2026-12-15T20:50:59Z,A,svezina,http://localhost:5226,10,1,0,10,0,711.3,,,,,,,21,0
+2026-12-15T20:51:12Z,A,opterecenje,http://localhost:5226,1000,1,50,1000,0,8871.0,8.87,7.46,15.08,27.64,112.7,50,1000,
+2026-12-15T20:51:19Z,A,opterecenje,http://localhost:5226,1000,10,50,1000,0,2490.4,24.84,22.92,35.17,340.03,401.5,50,1000,
+2026-12-15T20:51:24Z,A,svezina,http://localhost:5226,10,1,0,10,0,709.6,,,,,,,21,0

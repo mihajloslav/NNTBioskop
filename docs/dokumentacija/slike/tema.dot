@@ -1,0 +1,51 @@
+digraph G {
+  graph [rankdir=TB, splines=line, fontname="DejaVu Sans", fontsize=14, nodesep=0.25, ranksep=0.6, pad=0.3, newrank=true, compound=true];
+  node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", color="#7a8a9a", fillcolor="#ffffff", fontcolor="black", margin="0.15,0.08"];
+  edge  [fontname="DejaVu Sans", fontsize=10, color="#666666", arrowsize=0.8];
+
+  poz [label="Клијенти (HTTP захтеви)", fillcolor="#f2f2f2"];
+
+  subgraph cluster_srv {
+    label="Серверска апликација"; labeljust=l; style="rounded"; color="#999999"; fontcolor="#444444";
+
+    subgraph cluster_pres {
+      label="Презентациони слој (RestWebApi)"; labeljust=l; style="rounded,filled"; fillcolor="#eef2f7"; color="#5b7491"; fontcolor="#2f4a66";
+      fc [label="FilmoviController, ProjekcijeController\nGET na-repertoaru (анонимно)\nизмене филма и пројекција (Admin)"];
+      oc [label="остали\nконтролери"];
+      dc [label="Dijagnostika-\nController\n(бројач)"];
+      pr [label="Program.cs\nрегистрација:\nAddMemoryCache,\nAddHybridCache"];
+    }
+
+    subgraph cluster_app {
+      label="Апликациони слој (Application)"; labeljust=l; style="rounded,filled"; fillcolor="#fff6e5"; color="#9a6a12"; fontcolor="#7a5208";
+      q [label="GetRepertoarQuery\nправило кеширања:\nкључ „repertoar”, рок 60 s;\nпромашај → складиште", color="#2e6b30", penwidth=2.2];
+      c [label="CreateFilm, UpdateFilm,\nDeleteFilm, DodajUlogu,\nCreateProjekcija\nпосле уписа бришу кључ", color="#9a6a12", penwidth=2.2];
+      o [label="остале команде\nи упити\n(без кеша)"];
+      m [label="КЕШ РЕПЕРТОАРА\nIMemoryCache · HybridCache\nвредност у меморији процеса", color="#9a6a12", penwidth=2.4];
+      cm [label="Common\nCacheKeys,\nCacheOptions,\nRepertoarDbHitCounter"];
+    }
+
+    subgraph cluster_inf {
+      label="Слој приступа подацима (Infrastructure)"; labeljust=l; style="rounded,filled"; fillcolor="#eef5ec"; color="#2e6b30"; fontcolor="#2e6b30";
+      d [label="Unit of Work (BioskopContext)\n+ репозиторијуми (DbSet)\nнад доменским ентитетима"];
+    }
+
+  }
+
+  db [label="Складиште података\n(SQL Server)", shape=cylinder, style=filled, fillcolor="#f2f2f2"];
+
+  poz -> fc; poz -> oc; poz -> dc; poz -> pr [style=invis];
+  fc -> q [label=" упит"]; fc -> c [label=" команда"]; oc -> o;
+  dc -> cm [label=" бројач"];
+  q -> m [label="  читање / упис", color="#2e6b30", fontcolor="#2e6b30", dir=both, weight=10];
+  c -> m [label=" брисање кључа", color="#9a6a12", fontcolor="#7a5208"];
+  q -> d [label=" промашај", color="#2e6b30", fontcolor="#2e6b30"];
+  c -> d [weight=10]; o -> d;
+  m -> d [style=invis, weight=0];
+
+  d -> db [label=" SQL"];
+
+  {rank=same; fc; oc; dc; pr;}
+  {rank=same; q; c; o; cm;}
+  
+}

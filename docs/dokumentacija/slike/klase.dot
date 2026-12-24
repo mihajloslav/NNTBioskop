@@ -1,0 +1,27 @@
+graph UML {
+graph [splines=false, fontname="DejaVu Sans", pad=0.4, dpi=200, outputorder=edgesfirst];
+node [shape=plain, fontname="DejaVu Sans", fontsize=13];
+edge [fontname="DejaVu Sans", fontsize=12, color="#333333", labelfontsize=13, labelfontcolor="#1F4E79", labeldistance=2.2, labelangle=-35];
+Film [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#1F4E79" bgcolor="#EAF0F8"><tr><td><b>Филм</b></td></tr><hr/><tr><td><table border="0" cellspacing="0" cellpadding="2"><tr><td align="left" balign="left">назив : DNazivFilma</td></tr><tr><td align="left" balign="left">опис [0..1] : DOpis</td></tr><tr><td align="left" balign="left">трајањеМин : DTrajanje</td></tr><tr><td align="left" balign="left">годинаИздања : DGodina</td></tr><tr><td align="left" balign="left">староснаГраница : DStarosnaGranica</td></tr><tr><td align="left" balign="left">наРепертоару : Boolean = false</td></tr><tr><td align="left" balign="left">датумИзмене : DateTime</td></tr></table></td></tr></table>>, pos="5.2,10!"];
+Zanr [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#1F4E79" bgcolor="#EAF0F8"><tr><td><b>Жанр</b></td></tr><hr/><tr><td><table border="0" cellspacing="0" cellpadding="2"><tr><td align="left" balign="left">назив : DNazivZanra {unique}</td></tr></table></td></tr></table>>, pos="-1.2,10!"];
+Glumac [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#1F4E79" bgcolor="#EAF0F8"><tr><td><b>Глумац</b></td></tr><hr/><tr><td><table border="0" cellspacing="0" cellpadding="2"><tr><td align="left" balign="left">име : DIme</td></tr><tr><td align="left" balign="left">презиме : DIme</td></tr></table></td></tr></table>>, pos="13.4,10!"];
+Uloga [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#1F4E79" bgcolor="#EAF0F8"><tr><td><b>Улога</b></td></tr><hr/><tr><td><table border="0" cellspacing="0" cellpadding="2"><tr><td align="left" balign="left">називЛика : DNazivLika</td></tr><tr><td align="left" balign="left">главнаУлога : Boolean = false</td></tr></table></td></tr></table>>, pos="9.6,7.6!"];
+Sala [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#1F4E79" bgcolor="#EAF0F8"><tr><td><b>Сала</b></td></tr><hr/><tr><td><table border="0" cellspacing="0" cellpadding="2"><tr><td align="left" balign="left">назив : DNazivSale {unique}</td></tr></table></td></tr></table>>, pos="13.4,5!"];
+Sediste [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#1F4E79" bgcolor="#EAF0F8"><tr><td><b>Седиште</b></td></tr><hr/><tr><td><table border="0" cellspacing="0" cellpadding="2"><tr><td align="left" balign="left">ред : DRed</td></tr><tr><td align="left" balign="left">број : DBrojSedista</td></tr></table></td></tr></table>>, pos="13.4,0!"];
+Projekcija [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#1F4E79" bgcolor="#EAF0F8"><tr><td><b>Пројекција</b></td></tr><hr/><tr><td><table border="0" cellspacing="0" cellpadding="2"><tr><td align="left" balign="left">почетак : DateTime</td></tr><tr><td align="left" balign="left">ценаКарте : DCena</td></tr></table></td></tr></table>>, pos="5.2,5!"];
+Karta [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#1F4E79" bgcolor="#EAF0F8"><tr><td><b>Карта</b></td></tr><hr/><tr><td><table border="0" cellspacing="0" cellpadding="2"><tr><td align="left" balign="left">цена : DCena</td></tr><tr><td align="left" balign="left">датумКуповине : DateTime</td></tr></table></td></tr></table>>, pos="5.2,0!"];
+Korisnik [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#1F4E79" bgcolor="#EAF0F8"><tr><td><b>Корисник</b></td></tr><hr/><tr><td><table border="0" cellspacing="0" cellpadding="2"><tr><td align="left" balign="left">корисничкоИме : DKorisnickoIme {unique}</td></tr><tr><td align="left" balign="left">email : DEmail {unique}</td></tr><tr><td align="left" balign="left">име : DIme</td></tr><tr><td align="left" balign="left">презиме : DIme</td></tr><tr><td align="left" balign="left">улога : {Администратор, Корисник}</td></tr></table></td></tr></table>>, pos="-1.2,0!"];
+pU [shape=point, width=0.07, color="#333333", pos="9.6,10!"];
+pK [shape=point, width=0.07, color="#333333", pos="9.3,2.5!"];
+Zanr -- Film [label="ПрипадаЖанру", taillabel="1..*", headlabel="0..*"];
+Film -- pU [taillabel="0..*"];
+pU -- Glumac [headlabel="0..*"];
+Uloga -- pU [style=dashed];
+Film -- Projekcija [label="ПројекцијаФилма        ", taillabel="1", headlabel="0..*"];
+Sala -- Projekcija [label="ПројекцијаУСали", taillabel="1", headlabel="0..*"];
+Sala -- Sediste [label="СалаИмаСедишта        ", dir=back, arrowtail=diamond, arrowsize=1.3, taillabel="1", headlabel="1..*"];
+Projekcija -- pK [taillabel="0..*"];
+pK -- Sediste [headlabel="0..*"];
+Karta -- pK [style=dashed];
+Korisnik -- Karta [label="КупацКарте", taillabel="1", headlabel="0..*"];
+}

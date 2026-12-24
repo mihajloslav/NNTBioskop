@@ -108,11 +108,11 @@ namespace Infrastructure
 
             var naRepertoaru = filmovi.Where(f => f.NaRepertoaru).ToList();
             int[] termini = [13, 16, 19, 22];
-            for (int dan = 1; dan <= 17; dan++)
+            for (int dan = 1; dan <= 17; dan++) //17
             {
-                foreach (var sala in sale)
+                foreach (var sala in sale) //3
                 {
-                    foreach (var sat in termini)
+                    foreach (var sat in termini) //4
                     {
                         context.Projekcije.Add(new Projekcija
                         {

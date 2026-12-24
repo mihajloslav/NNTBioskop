@@ -1,0 +1,29 @@
+digraph G {
+  graph [rankdir=TB, compound=true, fontname="DejaVu Sans", fontsize=13, nodesep=0.3, ranksep=0.5, pad=0.3];
+  node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", color="#2e6b30", fillcolor="#ffffff", margin="0.15,0.08"];
+  edge  [fontname="DejaVu Sans", fontsize=10, color="#1f4e79", arrowsize=0.8];
+
+  app [label="Обраде команди и упита (Application)", color="#9a6a12", fillcolor="#fff6e5"];
+
+  subgraph cluster_inf {
+    label="Infrastructure – слој приступа подацима"; labeljust=r; style="rounded,filled"; fillcolor="#e8f1e6"; color="#2e6b30";
+    subgraph cluster_uow {
+      label="Unit of Work – контекст базе (BioskopContext): прати измене учитаних ентитета\nи потврђује их једним позивом SaveChanges (једна трансакција)"; style="rounded,filled"; fillcolor="#f6faf5"; color="#2e6b30"; fontsize=11;
+      subgraph cluster_rep {
+        label="Репозиторијуми = скупови ентитета (DbSet<T>): упит, Add, Remove"; style="rounded,dashed"; color="#666666"; fontsize=10;
+        f [label="Filmovi"]; z [label="Zanrovi"]; g [label="Glumci"]; u [label="Uloge"]; s [label="Sale"];
+        se [label="Sedista"]; p [label="Projekcije"]; k [label="Karte"];
+        {rank=same; f; z; g; u; s;}
+        {rank=same; se; p; k;}
+      }
+    }
+  }
+  idn [label="Налози и улоге налога\nUserManager (систем идентитета, .NET)\nкористи исти контекст", color="#888888", style="rounded,dashed,filled", fillcolor="#ffffff"];
+  db [label="Складиште података", shape=cylinder, style=filled, fillcolor="#e8f1e6"];
+
+  app -> idn [label=" регистрација,\n пријава"];
+  idn -> s [label=" ", lhead=cluster_uow, style=dashed];
+  app -> z [label=" једна команда = једна потврда", lhead=cluster_uow];
+  f -> se [style=invis]; z -> p [style=invis]; g -> k [style=invis]; 
+  p -> db [label=" SQL (читање / упис у трансакцији)", ltail=cluster_uow];
+}
